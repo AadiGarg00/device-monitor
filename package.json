@@ -1,0 +1,26 @@
+{
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "name": "device-monitor",
+  "version": "1.0.0",
+  "description": "in this app , user can register its multiple devices and can know their location , battery , health etc",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AadiGarg00/device-monitor.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AadiGarg00/device-monitor/issues"
+  },
+  "homepage": "https://github.com/AadiGarg00/device-monitor#readme"
+}

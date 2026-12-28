@@ -1,0 +1,65 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+const hash = (code: string) => createHash('sha256').update(code).digest('hex');
+
+@Injectable()
+export class GroupsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(userId: string, name: string) {
+    return this.prisma.group.create({
+      data: { name, members: { create: { userId, role: 'ADMIN' } } },
+    });
+  }
+
+  private async requireAdmin(groupId: string, userId: string) {
+    const member = await this.prisma.groupMember.findUnique({
+      where: { groupId_userId: { groupId, userId } },
+    });
+    if (!member) throw new NotFoundException('Group not found');
+    if (member.role !== 'ADMIN') throw new ForbiddenException('Admins only');
+  }
+
+  async invite(groupId: string, userId: string) {
+    await this.requireAdmin(groupId, userId);
+    const code = randomBytes(5).toString('hex').toUpperCase();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await this.prisma.invitation.create({
+      data: { groupId, codeHash: hash(code), expiresAt },
+    });
+    return { code, expiresAt };
+  }
+
+  async join(userId: string, code: string) {
+    const codeHash = hash(code.toUpperCase());
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const used = await tx.invitation.updateMany({
+          where: { codeHash, usedAt: null, expiresAt: { gt: new Date() } },
+          data: { usedAt: new Date() },
+        });
+        if (used.count !== 1) {
+          throw new BadRequestException('Invalid or expired code');
+        }
+        const invitation = await tx.invitation.findUniqueOrThrow({ where: { codeHash } });
+        return tx.groupMember.create({ data: { groupId: invitation.groupId, userId } });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Already a member');
+      }
+      throw error;
+    }
+  }
+
+  async members(groupId: string, userId: string) {
+    await this.requireAdmin(groupId, userId);
+    return this.prisma.groupMember.findMany({
+      where: { groupId },
+      select: { role: true, user: { select: { id: true, name: true, email: true } } },
+    });
+  }
+}

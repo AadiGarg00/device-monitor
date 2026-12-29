@@ -33,7 +33,11 @@ export class GroupsService {
     return { code, expiresAt };
   }
 
-  async join(userId: string, code: string) {
+  async join(
+    userId: string,
+    code: string,
+    device: { name: string; os: 'android' | 'ios' | 'windows'; model: string },
+  ) {
     const codeHash = hash(code.toUpperCase());
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -44,8 +48,23 @@ export class GroupsService {
         if (used.count !== 1) {
           throw new BadRequestException('Invalid or expired code');
         }
+
         const invitation = await tx.invitation.findUniqueOrThrow({ where: { codeHash } });
-        return tx.groupMember.create({ data: { groupId: invitation.groupId, userId } });
+        await tx.groupMember.create({ data: { groupId: invitation.groupId, userId } });
+
+        const secret = randomBytes(32).toString('hex');
+        const created = await tx.device.create({
+          data: {
+            groupId: invitation.groupId,
+            userId,
+            name: device.name,
+            os: device.os,
+            model: device.model,
+            secretHash: createHash('sha256').update(secret).digest('hex'),
+          },
+        });
+
+        return { groupId: invitation.groupId, deviceId: created.id, secret };
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

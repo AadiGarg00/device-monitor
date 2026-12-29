@@ -18,7 +18,11 @@ export class GroupsController {
 
   @Post('join')
   join(@Req() req: AuthRequest, @Body(validate) dto: JoinGroupDto) {
-    return this.groups.join(req.userId!, dto.code);
+    return this.groups.join(req.userId!, dto.code, {
+      name: dto.deviceName,
+      os: dto.os,
+      model: dto.model,
+    });
   }
 
   @Post(':id/invitations')

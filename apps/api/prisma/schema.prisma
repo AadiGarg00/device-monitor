@@ -69,21 +69,46 @@ model Invitation {
 }
 
 model Device {
-  id         String    @id @default(uuid()) @db.Uuid
-  groupId    String    @db.Uuid
-  userId     String    @db.Uuid
+  id         String           @id @default(uuid()) @db.Uuid
+  groupId    String           @db.Uuid
+  userId     String           @db.Uuid
   name       String
   os         DeviceOs
   model      String
   secretHash String
   lastSeenAt DateTime?
   revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locations  DeviceLocation[]
+  telemetry  DeviceTelemetry?
 
   @@index([groupId])
   @@index([userId])
   @@map("devices")
+}
+
+model DeviceLocation {
+  id         String   @id @default(uuid()) @db.Uuid
+  deviceId   String   @db.Uuid
+  latitude   Float
+  longitude  Float
+  accuracy   Float
+  recordedAt DateTime @default(now())
+  device     Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, recordedAt])
+  @@map("device_locations")
+}
+
+model DeviceTelemetry {
+  deviceId  String   @id @db.Uuid
+  battery   Int
+  charging  Boolean
+  updatedAt DateTime @updatedAt
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@map("device_telemetry")
 }

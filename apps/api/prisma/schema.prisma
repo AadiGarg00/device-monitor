@@ -12,6 +12,12 @@ enum Role {
   MEMBER
 }
 
+enum DeviceOs {
+  android
+  ios
+  windows
+}
+
 model User {
   id           String        @id @default(uuid()) @db.Uuid
   name         String
@@ -20,6 +26,7 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   memberships  GroupMember[]
+  devices      Device[]
 
   @@map("users")
 }
@@ -31,6 +38,7 @@ model Group {
   updatedAt   DateTime      @updatedAt
   members     GroupMember[]
   invitations Invitation[]
+  devices     Device[]
 
   @@map("groups")
 }
@@ -58,4 +66,24 @@ model Invitation {
   group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@map("invitations")
+}
+
+model Device {
+  id         String    @id @default(uuid()) @db.Uuid
+  groupId    String    @db.Uuid
+  userId     String    @db.Uuid
+  name       String
+  os         DeviceOs
+  model      String
+  secretHash String
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@index([userId])
+  @@map("devices")
 }

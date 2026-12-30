@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
 import type { AuthRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -17,6 +17,9 @@ export class TelemetryController {
   @UseGuards(DeviceGuard)
   async receive(@Req() req: DeviceRequest, @Body(validate) dto: TelemetryDto) {
     const deviceId = req.deviceId!;
+    const device = await this.prisma.device.findUniqueOrThrow({ where: { id: deviceId } });
+    if (device.sharingPaused) throw new ForbiddenException('Sharing is paused');
+
     const { latitude, longitude, accuracy, battery, charging } = dto;
 
     await this.prisma.$transaction([
@@ -48,11 +51,30 @@ export class TelemetryController {
     return {
       name: device.name,
       lastSeenAt: device.lastSeenAt,
+      sharingPaused: device.sharingPaused,
       location: await this.prisma.deviceLocation.findFirst({
         where: { deviceId: id },
         orderBy: { recordedAt: 'desc' },
       }),
       telemetry: await this.prisma.deviceTelemetry.findUnique({ where: { deviceId: id } }),
     };
+  }
+
+  @Patch('devices/:id/sharing')
+  @UseGuards(AuthGuard)
+  async sharing(
+    @Req() req: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('paused') paused: unknown,
+  ) {
+    if (typeof paused !== 'boolean') {
+      throw new ForbiddenException('paused must be true or false');
+    }
+    const result = await this.prisma.device.updateMany({
+      where: { id, userId: req.userId! },
+      data: { sharingPaused: paused },
+    });
+    if (result.count === 0) throw new NotFoundException();
+    return { sharingPaused: paused };
   }
 }

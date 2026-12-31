@@ -41,15 +41,10 @@ export class GroupsService {
     const codeHash = hash(code.toUpperCase());
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const used = await tx.invitation.updateMany({
-          where: { codeHash, usedAt: null, expiresAt: { gt: new Date() } },
-          data: { usedAt: new Date() },
-        });
-        if (used.count !== 1) {
+        const invitation = await tx.invitation.findUnique({ where: { codeHash } });
+        if (!invitation || invitation.expiresAt <= new Date()) {
           throw new BadRequestException('Invalid or expired code');
         }
-
-        const invitation = await tx.invitation.findUniqueOrThrow({ where: { codeHash } });
         await tx.groupMember.create({ data: { groupId: invitation.groupId, userId } });
 
         const secret = randomBytes(32).toString('hex');
@@ -82,3 +77,4 @@ export class GroupsService {
     });
   }
 }
+

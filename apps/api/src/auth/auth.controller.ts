@@ -19,4 +19,10 @@ export class AuthController {
   login(@Body(validate) dto: LoginDto) {
     return this.authService.login(dto);
   }
+
+  @Post('google')
+  @HttpCode(200)
+  google(@Body('idToken') idToken: string) {
+    return this.authService.loginWithGoogle(idToken);
+  }
 }

@@ -28,8 +28,8 @@ export default function LoginScreen({ onLogin }: { onLogin: (token: string) => v
   }
 
   return (
-    <div className="card" style={{ display: 'grid', gap: '1rem' }}>
-      <h1 style={{ fontSize: '1.3rem' }}>Sign in</h1>
+    <div className="card" style={{ display: 'grid', gap: '1rem', width: 360 }}>
+      <h1 style={{ fontSize: '1.4rem' }}>Sign in</h1>
 
       <GoogleLogin onSuccess={handleGoogleSuccess} onError={() => setError('Google sign-in failed')} />
 

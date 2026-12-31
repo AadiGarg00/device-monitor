@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Req, UseGuards, ValidationPipe } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
 import type { AuthRequest } from '../auth/auth.guard.js';
 import { CreateGroupDto, JoinGroupDto } from './groups.dto.js';
@@ -16,6 +16,11 @@ export class GroupsController {
     return this.groups.create(req.userId!, dto.name);
   }
 
+  @Get()
+  myGroups(@Req() req: AuthRequest) {
+    return this.groups.myGroups(req.userId!);
+  }
+
   @Post('join')
   join(@Req() req: AuthRequest, @Body(validate) dto: JoinGroupDto) {
     return this.groups.join(req.userId!, dto.code, {
@@ -23,6 +28,11 @@ export class GroupsController {
       os: dto.os,
       model: dto.model,
     });
+  }
+
+  @Delete(':id')
+  remove(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.groups.remove(id, req.userId!);
   }
 
   @Post(':id/invitations')
@@ -35,3 +45,5 @@ export class GroupsController {
     return this.groups.members(id, req.userId!);
   }
 }
+
+

@@ -72,29 +72,18 @@ export default function TeamScreen({ token, groupId }: { token: string; groupId:
   }, [groupId]);
 
   return (
-    <div className="card" style={{ display: 'grid', gap: '1.25rem', width: 440 }}>
-      <h1 style={{ fontSize: '1.3rem' }}>Team members</h1>
+    <div className="card" style={{ display: 'grid', gap: '1.25rem' }}>
+      <h2 style={{ fontSize: '1.05rem' }}>Team members</h2>
       {error && <p className="error">{error}</p>}
 
       <div style={{ display: 'grid', gap: '0.75rem' }}>
         {members.map((m) => {
           const memberDevices = devices.filter((d) => d.user.name === m.user.name);
           return (
-            <div
-              key={m.user.id}
-              style={{
-                border: '1px solid var(--border)',
-                borderRadius: 10,
-                padding: '0.9rem',
-                display: 'grid',
-                gap: '0.5rem',
-              }}
-            >
+            <div key={m.user.id} style={{ border: '1px solid var(--border)', borderRadius: 14, padding: '0.9rem', display: 'grid', gap: '0.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{m.user.name}</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
-                  {m.role === 'ADMIN' ? 'Admin' : 'Member'}
-                </span>
+                <span style={{ fontWeight: 600 }}>{m.user.name}</span>
+                <span className="pill">{m.role === 'ADMIN' ? 'Admin' : 'Member'}</span>
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{m.user.email}</div>
 
@@ -105,29 +94,15 @@ export default function TeamScreen({ token, groupId }: { token: string; groupId:
               {memberDevices.map((d) => {
                 const detail = details[d.id];
                 return (
-                  <div
-                    key={d.id}
-                    style={{
-                      background: 'var(--bg)',
-                      borderRadius: 8,
-                      padding: '0.6rem 0.75rem',
-                      fontSize: '0.85rem',
-                      display: 'grid',
-                      gap: '0.25rem',
-                    }}
-                  >
+                  <div key={d.id} style={{ background: 'var(--bg)', borderRadius: 10, padding: '0.6rem 0.75rem', fontSize: '0.85rem', display: 'grid', gap: '0.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>{d.name} ? {d.model}</span>
-                      <span>{timeAgo(d.lastSeenAt)}</span>
+                      <span style={{ color: 'var(--muted)' }}>{timeAgo(d.lastSeenAt)}</span>
                     </div>
                     <div style={{ display: 'flex', gap: '0.75rem', color: 'var(--muted)' }}>
-                      {detail?.telemetry && (
-                        <span>
-                          ?? {detail.telemetry.battery}%{detail.telemetry.charging ? ' ?' : ''}
-                        </span>
-                      )}
-                      {detail?.sharingPaused && <span style={{ color: '#f1c40f' }}>Paused</span>}
-                      {d.revokedAt && <span style={{ color: '#f17171' }}>Revoked</span>}
+                      {detail?.telemetry && <span>?? {detail.telemetry.battery}%{detail.telemetry.charging ? ' ?' : ''}</span>}
+                      {detail?.sharingPaused && <span style={{ color: 'var(--warning)' }}>Paused</span>}
+                      {d.revokedAt && <span style={{ color: 'var(--danger)' }}>Revoked</span>}
                     </div>
                   </div>
                 );

@@ -15,6 +15,19 @@ export class GroupsService {
     });
   }
 
+  myGroups(userId: string) {
+    return this.prisma.groupMember.findMany({
+      where: { userId },
+      select: { role: true, group: { select: { id: true, name: true, createdAt: true } } },
+    });
+  }
+
+  async remove(groupId: string, userId: string) {
+    await this.requireAdmin(groupId, userId);
+    await this.prisma.group.delete({ where: { id: groupId } });
+    return { deleted: true };
+  }
+
   private async requireAdmin(groupId: string, userId: string) {
     const member = await this.prisma.groupMember.findUnique({
       where: { groupId_userId: { groupId, userId } },
@@ -77,4 +90,6 @@ export class GroupsService {
     });
   }
 }
+
+
 

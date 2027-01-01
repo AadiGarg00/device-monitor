@@ -2,6 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException,
 import { AuthGuard } from '../auth/auth.guard.js';
 import type { AuthRequest } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { DeviceGuard } from './device.guard.js';
 import type { DeviceRequest } from './device.guard.js';
 import { TelemetryDto } from './telemetry.dto.js';
@@ -10,7 +11,10 @@ const validate = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: tru
 
 @Controller('api')
 export class TelemetryController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
 
   @Post('telemetry')
   @HttpCode(202)
@@ -31,6 +35,16 @@ export class TelemetryController {
       }),
       this.prisma.device.update({ where: { id: deviceId }, data: { lastSeenAt: new Date() } }),
     ]);
+
+    this.realtime.emitDeviceUpdate(device.groupId, {
+      deviceId,
+      latitude,
+      longitude,
+      battery,
+      charging,
+      lastSeenAt: new Date().toISOString(),
+    });
+
     return { received: true };
   }
 

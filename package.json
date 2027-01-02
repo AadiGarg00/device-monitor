@@ -1,7 +1,8 @@
 {
   "private": true,
   "workspaces": [
-    "apps/*",
+    "apps/api",
+    "apps/web",
     "packages/*"
   ],
   "name": "device-monitor",
